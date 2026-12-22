@@ -1,0 +1,25 @@
+# 构建产物
+dist/
+bin/
+completions/
+*.exe
+*.dll
+*.so
+*.dylib
+*.test
+*.out
+coverage.*
+
+# 本地账号库与导出文件（切勿提交：包含密钥或明文验证码数据）
+storage.db
+*.db
+mfa-export*.txt
+aegis-export*.txt
+otpauth*.txt
+.mfa-write-test-*
+
+# 环境与缓存
+.env
+.direnv/
+result
+.DS_Store

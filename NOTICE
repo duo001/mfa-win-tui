@@ -1,0 +1,20 @@
+mfa-win-tui
+===========
+
+This project is a modified version of "mfa" by LexSerest:
+  https://github.com/LexSerest/mfa
+
+Original work Copyright (c) 2026 LexSerest, licensed under the MIT License.
+Modifications Copyright (c) 2026 duo001, licensed under the MIT License.
+
+Both the original work and the modifications are distributed under the MIT
+License; see the LICENSE file for the full license text.
+
+Main modifications:
+  - Interactive terminal user interface (TUI)
+  - Import of Google Authenticator migration payloads (otpauth-migration://)
+    and QR code images
+  - Improved plain-text / Aegis import (full labels, collision handling)
+  - Portable database location next to the executable
+  - Windows x64 single-file release builds and automated GitHub releases
+  - Chinese documentation

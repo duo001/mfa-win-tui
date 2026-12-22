@@ -1,0 +1,30 @@
+mfa - A Secure CLI Two-Factor Authentication (2FA) Manager
+
+Usage:
+  mfa [tui]                             Launch the interactive terminal UI (default when run without arguments)
+  mfa <command> [arguments]
+
+Commands:
+  tui                               Launch interactive terminal UI
+  add         <label>               Add a new 2FA account [--digits=6] [--period=30] [--algo=SHA1]
+  gen         <label>               Generate current TOTP code and copy to clipboard
+  qr          <label>               Display account's QR code in the terminal for mobile sync [--big]
+  list, ls                          List all saved account labels
+  del, rm     <label>               Delete a 2FA account
+  rename, mv  <label> <new label>   Rename an existing account label
+  import      <path|uri>            Import from Google Authenticator migration QR (image file or
+                                    otpauth-migration:// URI), or a text file of otpauth:// URIs
+  export      <path>                Export to UNENCRYPTED plain text file (otpauth:// format)
+  version, -v, --version            Show the application version
+  help                              Show this help message
+
+Examples:
+  mfa                               Open the interactive UI
+  mfa import aegis-export.txt
+  mfa add google
+  mfa gen google
+  mfa rename google google-personal
+  mfa qr work-slack --big
+
+Database Path:
+  %s
