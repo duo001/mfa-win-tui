@@ -4,6 +4,14 @@ on:
   push:
     tags:
       - "v*"
+  # Manual dry run: builds and packages the release assets as downloadable
+  # workflow artifacts, but does NOT create or modify a GitHub Release.
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Dry-run version label (only used for --version and asset names; nothing is published)"
+        required: false
+        default: "v0.0.0-dryrun"
 
 permissions:
   contents: write
@@ -11,6 +19,8 @@ permissions:
 jobs:
   release:
     runs-on: ubuntu-latest
+    env:
+      VERSION: ${{ github.event_name == 'workflow_dispatch' && inputs.version || github.ref_name }}
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -28,7 +38,6 @@ jobs:
           GOARCH: amd64
         run: |
           set -euo pipefail
-          VERSION="${GITHUB_REF_NAME}"
           go build -trimpath -buildvcs=false \
             -ldflags "-s -w -X main.Version=${VERSION}" \
             -o build/mfa.exe ./cmd/mfa
@@ -38,14 +47,15 @@ jobs:
       - name: Package release assets
         run: |
           set -euo pipefail
-          VERSION="${GITHUB_REF_NAME}"
           cp "docs/使用说明.txt" "使用说明.txt"
           zip -9 "mfa-win-tui_${VERSION}_windows_amd64.zip" mfa.exe "使用说明.txt"
           cp "docs/使用说明.txt" "USAGE-zh.txt"
           sha256sum mfa.exe "mfa-win-tui_${VERSION}_windows_amd64.zip" "USAGE-zh.txt" > SHA256SUMS.txt
           ls -la
 
+      # Only a pushed v* tag publishes a public GitHub Release.
       - name: Create GitHub Release
+        if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
         uses: softprops/action-gh-release@v2
         with:
           name: mfa-win-tui ${{ github.ref_name }}
@@ -67,7 +77,7 @@ jobs:
 
             ### 快速开始
 
-            1. 下载 `mfa.exe`（建议同时下载 `使用说明.txt`），放在同一个文件夹
+            1. 下载 `mfa.exe`（建议同时下载 `USAGE-zh.txt`），放在同一个文件夹
             2. 双击 `mfa.exe`：首次使用按提示设置主密码；已有 `storage.db` 时输入原主密码解锁
             3. 按 `i` 导入 Aegis 导出的 txt，或谷歌身份验证器导出的二维码截图
             4. 用 `↑` / `↓` 选择账号，按 `Enter` 复制验证码；按 `?` 查看全部快捷键
@@ -81,3 +91,31 @@ jobs:
             mfa-win-tui_${{ github.ref_name }}_windows_amd64.zip
             USAGE-zh.txt
             SHA256SUMS.txt
+
+      # Manual workflow_dispatch runs stop here: artifacts are kept for 7 days
+      # on the workflow run page and never appear under Releases.
+      - name: Upload dry-run artifacts
+        if: github.event_name == 'workflow_dispatch'
+        uses: actions/upload-artifact@v4
+        with:
+          name: mfa-win-tui_${{ env.VERSION }}_dryrun
+          path: |
+            mfa.exe
+            mfa-win-tui_${{ env.VERSION }}_windows_amd64.zip
+            USAGE-zh.txt
+            SHA256SUMS.txt
+          retention-days: 7
+          if-no-files-found: error
+
+      - name: Write dry-run summary
+        if: github.event_name == 'workflow_dispatch'
+        run: |
+          set -euo pipefail
+          {
+            echo "### 试运行构建成功（未发布 Release）"
+            echo ""
+            echo "- 版本号：\`${VERSION}\`"
+            echo "- 产物：\`mfa.exe\`、\`mfa-win-tui_${VERSION}_windows_amd64.zip\`、\`USAGE-zh.txt\`、\`SHA256SUMS.txt\`"
+            echo "- 在本页底部 **Artifacts** 区域下载，保留 7 天后自动清理"
+            echo "- 本次运行没有创建或修改任何 GitHub Release"
+          } >> "$GITHUB_STEP_SUMMARY"

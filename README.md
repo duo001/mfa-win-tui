@@ -166,16 +166,18 @@ Linux / macOS 同样可以构建（TUI 与 CLI 均可运行）：
 CGO_ENABLED=0 go build -trimpath -ldflags "-s -w -X main.Version=v1.1.0" -o dist/mfa ./cmd/mfa
 ```
 
-### 发布新版本（Release）
+### 持续集成与发布（GitHub Actions）
 
-推送形如 `v*` 的标签会自动触发 [`.github/workflows/release.yml`](.github/workflows/release.yml)：
+- **日常提交 / PR**（推送 `main` 或提交 Pull Request）：只触发 [`.github/workflows/ci.yml`](.github/workflows/ci.yml)，在 Windows 上运行 `go vet`、`go test` 和一次试编译（生成 `build/mfa.exe` 并执行 `mfa.exe version`）。**不会打包发布，也不会创建 Release。**
+- **试运行打包（手动，不发布）**：在 GitHub 仓库的 **Actions → Release → Run workflow** 手动触发 [`.github/workflows/release.yml`](.github/workflows/release.yml)。它会按输入的版本号（默认 `v0.0.0-dryrun`）构建 exe、打包 zip 和 `SHA256SUMS.txt`，作为 Actions 的 Artifacts 保留 7 天供下载检查；**不会创建或修改任何 Release**。
+- **正式发布**：只有推送形如 `v*` 的标签才会真正发布：
 
 ```bash
 git tag v1.1.0
 git push origin v1.1.0
 ```
 
-工作流会在 GitHub Actions 中测试构建 Windows x64 可执行文件，打包 zip（含 `mfa.exe` 与 `使用说明.txt`），生成 `SHA256SUMS.txt`，并自动创建 GitHub Release、上传附件。也可以在 GitHub 网页上手动创建 Release 并上传 `dist/mfa.exe` 与 `docs/使用说明.txt`。
+工作流会构建 Windows x64 可执行文件，打包 zip（含 `mfa.exe` 与 `使用说明.txt`），生成 `USAGE-zh.txt` 与 `SHA256SUMS.txt`，并自动创建 GitHub Release、上传附件。也可以在 GitHub 网页上手动创建 Release 并上传 `dist/mfa.exe` 与 `USAGE-zh.txt`。已发布过的标签不要移动或强制推送，新版本请使用新的版本号。
 
 ---
 

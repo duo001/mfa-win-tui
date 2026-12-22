@@ -26,3 +26,15 @@ jobs:
 
       - name: Test
         run: go test ./...
+
+      # Dry-run build: proves the Windows executable compiles and starts, but
+      # nothing is uploaded or published to Releases.
+      - name: Build Windows executable (dry run, not published)
+        env:
+          CGO_ENABLED: "0"
+          GOOS: windows
+          GOARCH: amd64
+        run: |
+          go build -trimpath -buildvcs=false -ldflags "-s -w -X main.Version=ci-dryrun" -o build/mfa.exe ./cmd/mfa
+          Get-Item build/mfa.exe | Select-Object Name, Length
+          & .\build\mfa.exe version
